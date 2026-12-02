@@ -133,6 +133,29 @@ Automated document classification and retention schedule enforcement according t
 
 61 Vitest tests verify the complete suite including compliance classification, retention schedules, and API endpoints.
 
+## Endpoint Security Policy & Response Action Audit
+
+`src/security-policy.ts` adds deterministic endpoint policy scoring (`evaluateSecurityPolicy`) and response-action/read-only forensics query auditing (`auditResponseAction`) over Fastify REST endpoints:
+
+- `POST /security/policies/evaluate` — validates `enforcementMode` (`ENFORCE` / `AUDIT_ONLY`), bounded isolation windows (`1–10080` min), rule duplication, and unguarded wildcard targets, returning a `securityScore` (`0–100`) and SHA-256 `digestSha256`.
+- `POST /security/response-actions/audit` — audits endpoint response commands (`ISOLATE_HOST`, `TERMINATE_PROCESS`, `QUARANTINE_FILE` SHA-256 check, `COLLECT_FORENSICS` read-only SQL check).
+
+```typescript
+import { evaluateSecurityPolicy } from "./src/security-policy.js";
+
+const res = evaluateSecurityPolicy({
+  policyId: "prod-baseline",
+  enforcementMode: "ENFORCE",
+  maxIsolationMinutes: 240,
+  retentionDays: 90,
+  rules: [{ ruleId: "r1", enabled: true, target: "/usr/bin/*", action: "BLOCK" }],
+});
+console.log(res.securityScore, res.valid); // 100, true
+```
+
+### Limits
+- Runs stateless policy validation and read-only forensics query syntax checks in memory; host OS agent execution and SIEM storage adapters run upstream.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.
