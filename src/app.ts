@@ -6,6 +6,7 @@ import { ContentService } from "./content.js";
 import { DiligenceService } from "./diligence.js";
 import { studioPage } from "./studio.js";
 import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompliance } from "./compliance.js";
+import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -240,6 +241,45 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
         eventDate: r.event_date,
       })));
       return reply.code(200).send(summary);
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/security/policies/evaluate", async (request, reply) => {
+    try {
+      const body = z.object({
+        policyId: z.string(),
+        enforcementMode: z.enum(["ENFORCE", "AUDIT_ONLY"]),
+        maxIsolationMinutes: z.number(),
+        retentionDays: z.number(),
+        rules: z.array(z.object({
+          ruleId: z.string(),
+          enabled: z.boolean(),
+          target: z.string(),
+          action: z.enum(["BLOCK", "ALERT"]),
+          exceptionReason: z.string().optional(),
+        })),
+      }).parse(request.body);
+      return reply.code(200).send(evaluateSecurityPolicy(body));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/security/response-actions/audit", async (request, reply) => {
+    try {
+      const body = z.object({
+        actionType: z.enum(["ISOLATE_HOST", "TERMINATE_PROCESS", "QUARANTINE_FILE", "COLLECT_FORENSICS"]),
+        hostId: z.string(),
+        actor: z.string(),
+        justification: z.string(),
+        evidenceSha256: z.string().optional(),
+        forensicsQuery: z.string().optional(),
+      }).parse(request.body);
+      return reply.code(200).send(await auditResponseAction(body));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
