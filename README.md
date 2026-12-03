@@ -156,6 +156,20 @@ console.log(res.securityScore, res.valid); // 100, true
 ### Limits
 - Runs stateless policy validation and read-only forensics query syntax checks in memory; host OS agent execution and SIEM storage adapters run upstream.
 
+## Customer Tool Workflow Connectors & Integration Eval
+
+`src/workflow-connector.ts` and the Fastify endpoints (`POST /integrations/workflows/run`, `POST /integrations/workflows/evaluate`) provide idempotent customer-tool workflow orchestration across document sync, CRM upsert, ticket dispatch, and webhooks with per-step timeout containment (`1–30000 ms`), dependency gating, SHA-256 digests, and fixed 12-case rollout evaluation (`3/12 -> 12/12`, `0.2500 -> 1.0000` pass rate via `npm run build && node --input-type=module -e 'import { GOLDEN_WORKFLOW_EVAL_CASES, evaluateWorkflowRollout } from "./dist/workflow-connector.js"; console.log(evaluateWorkflowRollout(GOLDEN_WORKFLOW_EVAL_CASES))'`).
+
+```typescript
+import { WorkflowConnectorEngine, GOLDEN_WORKFLOW_EVAL_CASES, evaluateWorkflowRollout } from "./src/workflow-connector.js";
+const engine = new WorkflowConnectorEngine();
+const run = await engine.execute({ workspaceId: "ws-ops", workflowId: "wf-onboard", idempotencyKey: "run-1", actor: "ops", steps: [{ stepId: "sync", connector: "DOCUMENT_SYNC", timeoutMs: 250, required: true, payload: { docId: 1 } }] });
+console.log(run.status, evaluateWorkflowRollout(GOLDEN_WORKFLOW_EVAL_CASES).passRate); // COMPLETED 1
+```
+
+### Limits
+- Idempotency keys and traces live in process memory per engine instance; distributed queue retries across restarts are not covered yet.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.
