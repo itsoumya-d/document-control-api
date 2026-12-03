@@ -7,6 +7,7 @@ import { DiligenceService } from "./diligence.js";
 import { studioPage } from "./studio.js";
 import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompliance } from "./compliance.js";
 import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
+import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -31,6 +32,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
   const service = new DocumentService(db);
   const content = new ContentService(db);
   const diligence = new DiligenceService(db);
+  const workflowEngine = new WorkflowConnectorEngine();
 
   app.addHook("preHandler", async (request, reply) => {
     if (request.url === "/health" || request.url === "/studio") return;
@@ -280,6 +282,48 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
         forensicsQuery: z.string().optional(),
       }).parse(request.body);
       return reply.code(200).send(await auditResponseAction(body));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/integrations/workflows/run", async (request, reply) => {
+    try {
+      const body = z.object({
+        workspaceId: z.string(),
+        workflowId: z.string(),
+        idempotencyKey: z.string(),
+        actor: z.string(),
+        steps: z.array(z.object({
+          stepId: z.string(),
+          connector: z.enum(["DOCUMENT_SYNC", "CRM_UPSERT", "TICKET_DISPATCH", "WEBHOOK_NOTIFY"]),
+          dependsOn: z.array(z.string()).optional(),
+          timeoutMs: z.number(),
+          required: z.boolean(),
+          payload: z.record(z.unknown()),
+        })),
+      }).parse(request.body);
+      return reply.code(200).send(await workflowEngine.execute(body));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/integrations/workflows/evaluate", async (request, reply) => {
+    try {
+      const body = z.object({
+        cases: z.array(z.object({
+          caseId: z.string(),
+          validSchema: z.boolean(),
+          expectedStatus: z.enum(["COMPLETED", "FAILED"]),
+          actualStatus: z.enum(["COMPLETED", "FAILED"]),
+          duplicateDispatches: z.number().int().min(0),
+          uncontainedFailures: z.number().int().min(0),
+        })),
+      }).parse(request.body);
+      return reply.code(200).send(evaluateWorkflowRollout(body.cases));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
