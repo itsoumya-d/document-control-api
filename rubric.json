@@ -1,0 +1,11 @@
+{
+  "threshold": 80,
+  "max_rounds": 3,
+  "checks": [
+    {"id": "valid_document_number", "weight": 20, "threshold": 20, "mechanical": true, "description": "Normalized uppercase slug ^[A-Z0-9][A-Z0-9._-]{1,63}$"},
+    {"id": "valid_status_and_lock", "weight": 20, "threshold": 20, "mechanical": true, "description": "Valid lifecycle status and actor present when checked_out"},
+    {"id": "valid_version_bounds", "weight": 15, "threshold": 15, "mechanical": true, "description": "Integer current_version >= 1"},
+    {"id": "valid_retention_date", "weight": 20, "threshold": 20, "mechanical": true, "description": "ISO YYYY-MM-DD retention_until within [2000, 2100]"},
+    {"id": "valid_content_integrity", "weight": 25, "threshold": 25, "mechanical": true, "description": "Non-empty title and 64-hex content_sha256 matching content"}
+  ]
+}
