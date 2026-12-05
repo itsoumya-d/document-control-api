@@ -8,6 +8,7 @@ import { studioPage } from "./studio.js";
 import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompliance } from "./compliance.js";
 import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
+import { verifyDocument, runVerifyRepairLoop, type DocumentControlOutput } from "./verify-repair.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -324,6 +325,26 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
         })),
       }).parse(request.body);
       return reply.code(200).send(evaluateWorkflowRollout(body.cases));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/documents/verify", async (request, reply) => {
+    try {
+      const body = z.object({ record: z.record(z.unknown()) }).parse(request.body);
+      return reply.code(200).send(verifyDocument(body.record as DocumentControlOutput));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/documents/repair-loop", async (request, reply) => {
+    try {
+      const body = z.object({ record: z.record(z.unknown()), maxRounds: z.number().int().min(1).max(3).optional() }).parse(request.body);
+      return reply.code(200).send(runVerifyRepairLoop(body.record as DocumentControlOutput, { maxRounds: body.maxRounds }));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);

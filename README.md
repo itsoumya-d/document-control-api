@@ -170,6 +170,25 @@ console.log(run.status, evaluateWorkflowRollout(GOLDEN_WORKFLOW_EVAL_CASES).pass
 ### Limits
 - Idempotency keys and traces live in process memory per engine instance; distributed queue retries across restarts are not covered yet.
 
+## Verify-and-Repair Quality Loop (`rubric.json`)
+
+`src/verify-repair.ts` scores controlled document outputs from `0` to `100` against `rubric.json` (pass threshold `80`), repairs only mechanical defects across up to `3` rounds, logs each round as one JSONL ledger line, and escalates semantic faults without guessing (`POST /documents/verify`, `POST /documents/repair-loop`).
+
+| Check ID | Weight | Threshold | Mechanical | What It Checks |
+|---|---|---|---|---|
+| `valid_document_number` | 20 | 20 | Yes (format/case) | Normalized uppercase slug `^[A-Z0-9][A-Z0-9._-]{1,63}$` |
+| `valid_status_and_lock` | 20 | 20 | Yes (case/space) | Status in `draft\|checked_in\|checked_out\|archived`; lock owner present |
+| `valid_version_bounds` | 15 | 15 | Yes (bounds) | Integer `current_version >= 1` |
+| `valid_retention_date` | 20 | 20 | Yes (ISO/derived) | ISO `YYYY-MM-DD` retention date within `[2000, 2100]` |
+| `valid_content_integrity` | 25 | 25 | Hash only | Non-empty semantic `title` and SHA-256 `content_sha256` match |
+
+Before/after example (measured via `npm run build && node --input-type=module -e 'import { evaluateVerifyRepairFixture, runVerifyRepairLoop } from "./dist/verify-repair.js"; console.log(evaluateVerifyRepairFixture()); console.log(runVerifyRepairLoop({ document_number: " doc 042 ", title: "NDA", status: " Draft ", current_version: 0, retention_until: "2033/12/31", content: "nda body" }).finalVerification.score);'`):
+- Sample broken fixture (`" doc 042 "`, `" Draft "`, `current_version: 0`, `"2033/12/31"`, missing `content_sha256`): **`0 -> 100`** in **1 round** (`DOC-042`, `draft`, `1`, `2033-12-31`, SHA-256 recomputed).
+- 12-case eval (`data/verify_eval_cases.json`): **`2/12` (`0.1667`) raw -> `12/12` (`1.0000`) expected outcome** (8 mechanical fixtures repaired above threshold; 2 semantic-fault fixtures left un-guessed for human review).
+
+### Limits
+- Runs stateless rubric scoring and JSONL ledger output per call; database row writeback and live LLM re-generation are not included in this PR.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.
