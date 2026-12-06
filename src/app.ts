@@ -8,6 +8,7 @@ import { studioPage } from "./studio.js";
 import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompliance } from "./compliance.js";
 import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
+import { evaluatePromptRetrieval, hybridRetrieve } from "./retrieval-eval.js";
 import { verifyDocument, runVerifyRepairLoop, type DocumentControlOutput } from "./verify-repair.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
@@ -345,6 +346,38 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
     try {
       const body = z.object({ record: z.record(z.unknown()), maxRounds: z.number().int().min(1).max(3).optional() }).parse(request.body);
       return reply.code(200).send(runVerifyRepairLoop(body.record as DocumentControlOutput, { maxRounds: body.maxRounds }));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/retrieval/search", async (request, reply) => {
+    try {
+      const body = z.object({
+        documents: z.array(z.object({ docId: z.string(), title: z.string(), text: z.string() })),
+        query: z.string(),
+        topK: z.number().int().min(1).max(50).optional(),
+        lexicalWeight: z.number().min(0).optional(),
+        semanticWeight: z.number().min(0).optional(),
+      }).parse(request.body);
+      return reply.code(200).send({ hits: hybridRetrieve(body.documents, body.query, body) });
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/retrieval/evaluate", async (request, reply) => {
+    try {
+      const body = z.object({
+        promptVersion: z.string(),
+        documents: z.array(z.object({ docId: z.string(), title: z.string(), text: z.string() })),
+        cases: z.array(z.object({ caseId: z.string(), query: z.string(), expectedDocIds: z.array(z.string()) })),
+        topK: z.number().int().min(1).max(50).optional(),
+        minRecall: z.number().min(0).max(1).optional(),
+      }).parse(request.body);
+      return reply.code(200).send(await evaluatePromptRetrieval(body));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
