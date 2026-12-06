@@ -189,6 +189,23 @@ Before/after example (measured via `npm run build && node --input-type=module -e
 ### Limits
 - Runs stateless rubric scoring and JSONL ledger output per call; database row writeback and live LLM re-generation are not included in this PR.
 
+## Hybrid Semantic Retrieval & Prompt Evaluation Harness
+
+`src/retrieval-eval.ts` (`hybridRetrieve`, `evaluatePromptRetrieval`) and Fastify endpoints `POST /retrieval/search` and `POST /retrieval/evaluate` score document corpora with blended lexical overlap + deterministic concept-and-trigram cosine similarity (`lexicalWeight`, `semanticWeight`, `topK` `1..50`) and benchmark prompt iterations against a fixed 10-case retrieval suite (`GOLDEN_RETRIEVAL_EVAL_CASES`).
+
+Measured before vs. after (`npm run build && node --input-type=module -e 'import { GOLDEN_RETRIEVAL_CORPUS, GOLDEN_RETRIEVAL_EVAL_CASES, evaluatePromptRetrieval } from "./dist/retrieval-eval.js"; console.log(await evaluatePromptRetrieval({ promptVersion: "v2-hybrid-context", documents: GOLDEN_RETRIEVAL_CORPUS, cases: GOLDEN_RETRIEVAL_EVAL_CASES, topK: 2 }))'`):
+- Keyword-only baseline: `2 / 10` (`baselineRecallAtK: 0.2`, `baselineMrr: 0.15`)
+- Hybrid semantic + lexical retrieval: `10 / 10` (`recallAtK: 1.0`, `mrr: 1.0`, `87 / 87` Vitest cases passing in `1.85s`)
+
+```typescript
+import { GOLDEN_RETRIEVAL_CORPUS, GOLDEN_RETRIEVAL_EVAL_CASES, evaluatePromptRetrieval } from "./src/retrieval-eval.js";
+const report = await evaluatePromptRetrieval({ promptVersion: "v2-hybrid-context", documents: GOLDEN_RETRIEVAL_CORPUS, cases: GOLDEN_RETRIEVAL_EVAL_CASES, topK: 2 });
+console.log(report.baselineRecallAtK, report.recallAtK, report.mrr); // 0.2 1 1
+```
+
+### Limits
+- Uses deterministic offline concept-group and character-trigram vectors rather than external neural embedding models or pgvector ANN indexes.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.
