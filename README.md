@@ -206,6 +206,17 @@ console.log(report.baselineRecallAtK, report.recallAtK, report.mrr); // 0.2 1 1
 ### Limits
 - Uses deterministic offline concept-group and character-trigram vectors rather than external neural embedding models or pgvector ANN indexes.
 
+## Autonomous Incident & Support Loop (`src/incident-loop.ts`)
+
+Executes parser failure, support ticket, and metric-dip triage loops with an explicit kill switch (`killSwitchEnabled`), prompt-injection sanitization, per-run token budget cap (`maxCostUsd`), least-privilege action gating, mandatory self-check before resolution (`runIncidentLoop`), human correction promotion into fixed regression cases (`recordHumanCorrectionToEval`), and Fastify routes (`POST /loops/run`, `POST /loops/evaluate`).
+
+Measured before vs. after across the fixed 12-case suite in `data/loop_eval_cases.json` (`npm run build && node --input-type=module -e 'import { evaluateLoopSuiteFromFile } from "./dist/incident-loop.js"; console.log(evaluateLoopSuiteFromFile("./data/loop_eval_cases.json"))'`):
+- Unguarded auto-resolve baseline: **`2 / 12` (`0.1667`)**
+- Guarded incident loop (`runIncidentLoop`): **`12 / 12` (`1.0000`)**
+
+### Limits
+- Runs deterministic offline policy, budget, and self-check evaluation without live LLM provider HTTP calls or automated git branch creation (`PR creation` and ticket persistence remain caller-driven).
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.

@@ -10,6 +10,16 @@ import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.j
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
 import { evaluatePromptRetrieval, hybridRetrieve } from "./retrieval-eval.js";
 import { verifyDocument, runVerifyRepairLoop, type DocumentControlOutput } from "./verify-repair.js";
+import {
+  LoopConfigError,
+  LoopValidationError,
+  evaluateIncidentLoopSuite,
+  evaluateLoopSuiteFromFile,
+  runIncidentLoop,
+  type IncidentEvent,
+  type LoopEvalCase,
+  type LoopPolicyConfig,
+} from "./incident-loop.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -43,7 +53,9 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   const handle = (error: unknown) => {
     if (error instanceof NotFoundError) return { status: 404, body: { error: error.message } };
-    if (error instanceof ValidationError) return { status: 422, body: { error: error.message } };
+    if (error instanceof ValidationError || error instanceof LoopValidationError || error instanceof LoopConfigError) {
+      return { status: 422, body: { error: error.message } };
+    }
     if (error instanceof z.ZodError) return { status: 422, body: { error: error.issues } };
     return { status: 500, body: { error: "internal error" } };
   };
@@ -378,6 +390,29 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
         minRecall: z.number().min(0).max(1).optional(),
       }).parse(request.body);
       return reply.code(200).send(await evaluatePromptRetrieval(body));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/loops/run", async (request, reply) => {
+    try {
+      const body = z.object({ event: z.record(z.unknown()), policy: z.record(z.unknown()) }).parse(request.body);
+      return reply.code(200).send(runIncidentLoop(body.event as unknown as IncidentEvent, body.policy as unknown as LoopPolicyConfig));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/loops/evaluate", async (request, reply) => {
+    try {
+      const body = z.object({ cases: z.array(z.record(z.unknown())).optional(), filePath: z.string().optional() }).parse(request.body ?? {});
+      const report = body.cases
+        ? evaluateIncidentLoopSuite(body.cases as unknown as LoopEvalCase[])
+        : evaluateLoopSuiteFromFile(body.filePath ?? "data/loop_eval_cases.json");
+      return reply.code(200).send(report);
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
