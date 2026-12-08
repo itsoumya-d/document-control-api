@@ -217,6 +217,23 @@ Measured before vs. after across the fixed 12-case suite in `data/loop_eval_case
 ### Limits
 - Runs deterministic offline policy, budget, and self-check evaluation without live LLM provider HTTP calls or automated git branch creation (`PR creation` and ticket persistence remain caller-driven).
 
+## Use it from an agent
+
+Install `skills/document-control-operator` into Claude Code, Codex, or Cursor:
+```bash
+git clone https://github.com/itsoumya-d/document-control-api.git && cd document-control-api
+npm ci && npm run build
+mkdir -p ~/.claude/skills ~/.agents/skills && cp -r skills/document-control-operator ~/.claude/skills/ && cp -r skills/document-control-operator ~/.agents/skills/
+```
+First prompt to give the agent: `Run the document-control-operator skill: build, check retrieval and loop evals, dry-run verify-repair, and ask me for approval before running repair-write --approve.`
+
+Measured with `npx vitest run tests/skill.test.ts` across `data/skill_eval_cases.json`:
+- Before (`skills/document-control-operator/SKILL.md` and `src/skill-cli.ts` absent): `0 / 10` skill eval cases passing (`Failed to load ../src/skill-cli.js`).
+- After: `10 / 10` fixed eval cases and `6 / 6` end-to-end skill tests passing (`11 / 11` test files, `100 / 100` tests passing in `1.93s`).
+
+### Limits
+- Skill execution is scoped to deterministic local CLI commands and fixture/file payloads (`--approve` required before disk writes); automated HTTP daemon spawning and database migrations run separately via `npm run dev`.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.

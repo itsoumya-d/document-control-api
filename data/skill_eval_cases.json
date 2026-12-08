@@ -1,0 +1,12 @@
+[
+  {"case_id": "skill-01-eval-retrieval", "command": "eval-retrieval --top-k 2", "expect_exit": 0, "expect_contains": "\"recallAtK\": 1"},
+  {"case_id": "skill-02-eval-retrieval-invalid-topk", "command": "eval-retrieval --top-k 0", "expect_exit": 1, "expect_contains": "ERROR:"},
+  {"case_id": "skill-03-verify-dry-run-fixture", "command": "verify-dry-run --fixture", "expect_exit": 0, "expect_contains": "\"score_after\": 100"},
+  {"case_id": "skill-04-eval-loop-suite", "command": "eval-loop --file data/loop_eval_cases.json", "expect_exit": 0, "expect_contains": "\"guardedPassCount\": 12"},
+  {"case_id": "skill-05-eval-workflows", "command": "eval-workflows", "expect_exit": 0, "expect_contains": "\"passRate\": 1"},
+  {"case_id": "skill-06-empty-command-refused", "command": "", "expect_exit": 1, "expect_contains": "Usage:"},
+  {"case_id": "skill-07-unknown-command-refused", "command": "unknown-step", "expect_exit": 1, "expect_contains": "Unknown command"},
+  {"case_id": "skill-08-missing-input-file", "command": "verify-dry-run --input data/does-not-exist.json", "expect_exit": 1, "expect_contains": "ERROR:"},
+  {"case_id": "skill-09-repair-write-stops-without-approval", "command": "repair-write --fixture --out /tmp/should-not-write.json", "expect_exit": 2, "expect_contains": "APPROVAL_REQUIRED:"},
+  {"case_id": "skill-10-eval-loop-missing-file", "command": "eval-loop --file data/missing-loop.json", "expect_exit": 1, "expect_contains": "ERROR:"}
+]
