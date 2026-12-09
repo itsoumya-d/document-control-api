@@ -9,6 +9,7 @@ import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompl
 import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
 import { evaluatePromptRetrieval, hybridRetrieve } from "./retrieval-eval.js";
+import { ProviderAdapterError, evaluateProviderRagSuite, runProviderRagQuery, type AiProvider } from "./ai-provider-rag.js";
 import { verifyDocument, runVerifyRepairLoop, type DocumentControlOutput } from "./verify-repair.js";
 import {
   LoopConfigError,
@@ -60,6 +61,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   const handle = (error: unknown) => {
     if (error instanceof NotFoundError) return { status: 404, body: { error: error.message } };
+    if (error instanceof ProviderAdapterError) return { status: 502, body: { error: error.message } };
     if (error instanceof ValidationError || error instanceof LoopValidationError || error instanceof LoopConfigError) {
       return { status: 422, body: { error: error.message } };
     }
@@ -441,6 +443,36 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
   app.post("/oncall/evaluate", async (_request, reply) => {
     try {
       return reply.code(200).send(await evaluateOncallTriageSuite(GOLDEN_ONCALL_EVAL_CASES));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/ai/rag/query", async (request, reply) => {
+    try {
+      const body = z.object({
+        provider: z.enum(["openai", "vertex-ai", "azure-ai", "langchain"]),
+        query: z.string(),
+        documents: z.array(z.object({ docId: z.string(), title: z.string(), text: z.string() })),
+        topK: z.number().int().min(1).max(50).optional(),
+        maxCostUsd: z.number().positive().optional(),
+      }).parse(request.body);
+      return reply.code(200).send(await runProviderRagQuery({ ...body, provider: body.provider as AiProvider }));
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/ai/rag/evaluate", async (request, reply) => {
+    try {
+      const body = z.object({
+        documents: z.array(z.object({ docId: z.string(), title: z.string(), text: z.string() })),
+        cases: z.array(z.object({ caseId: z.string(), query: z.string(), expectedDocIds: z.array(z.string()) })).optional(),
+        topK: z.number().int().min(1).max(50).optional(),
+      }).parse(request.body);
+      return reply.code(200).send(await evaluateProviderRagSuite(body.documents, body.cases, body.topK ?? 2));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
