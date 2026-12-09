@@ -240,3 +240,14 @@ This is a real, tested document-control service, not a full iManage replacement.
 It does not store binaries, OCR, preview files, integrate with Outlook/Office,
 enforce per-folder ACLs, or implement legal hold. The diligence layer works
 on supplied text, not live PDF parsing. The README does not claim production usage.
+
+## On-Call L2/L3 Incident Triage & Approved Connector Escalation (`src/oncall-triage.ts`)
+
+`triageIncidentWithConnectors` and Fastify routes (`POST /oncall/triage`, `POST /oncall/evaluate`) triage approved local connector traces (`CRM`, `SSO`, `EMAIL_PIPELINE`, `DOCUMENT_STORE`, `CORE_LEDGER`) against data-driven runbook rules and severity SLA limits (`P1=15m`, `P2=60m`, `P3=240m`, `P4=1440m`), redact credentials/tokens before escalation, and attach an order-invariant SHA-256 handoff digest.
+
+Measured across the fixed 12-case eval (`npm run build && node --input-type=module -e 'import { evaluateOncallTriageSuite } from "./dist/oncall-triage.js"; console.log(await evaluateOncallTriageSuite())'`):
+- Unconfigured `L2_RETRY` baseline: **`2 / 12` (`0.1667`)**
+- Runbook + SLA triage (`triageIncidentWithConnectors`): **`12 / 12` (`1.0000`)** (`6/6` Vitest cases in `tests/oncall-triage.test.ts`).
+
+### Limits
+- Evaluates supplied trace payloads and optional async `traceFetcher` callbacks in memory; live PagerDuty/Opsgenie webhook dispatch and persistent incident state remain caller-driven.

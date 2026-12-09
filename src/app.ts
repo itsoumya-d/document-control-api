@@ -20,6 +20,13 @@ import {
   type LoopEvalCase,
   type LoopPolicyConfig,
 } from "./incident-loop.js";
+import {
+  GOLDEN_ONCALL_EVAL_CASES,
+  OncallTraceError,
+  evaluateOncallTriageSuite,
+  triageIncidentWithConnectors,
+  type IncidentTraceInput,
+} from "./oncall-triage.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -413,6 +420,27 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
         ? evaluateIncidentLoopSuite(body.cases as unknown as LoopEvalCase[])
         : evaluateLoopSuiteFromFile(body.filePath ?? "data/loop_eval_cases.json");
       return reply.code(200).send(report);
+    } catch (error) {
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/oncall/triage", async (request, reply) => {
+    try {
+      const body = z.record(z.unknown()).parse(request.body ?? {});
+      const out = await triageIncidentWithConnectors(body as unknown as IncidentTraceInput);
+      return reply.code(200).send(out);
+    } catch (error) {
+      if (error instanceof OncallTraceError) return reply.code(502).send({ error: error.message });
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/oncall/evaluate", async (_request, reply) => {
+    try {
+      return reply.code(200).send(await evaluateOncallTriageSuite(GOLDEN_ONCALL_EVAL_CASES));
     } catch (error) {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
