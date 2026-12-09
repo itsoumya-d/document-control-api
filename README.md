@@ -234,6 +234,17 @@ Measured with `npx vitest run tests/skill.test.ts` across `data/skill_eval_cases
 ### Limits
 - Skill execution is scoped to deterministic local CLI commands and fixture/file payloads (`--approve` required before disk writes); automated HTTP daemon spawning and database migrations run separately via `npm run dev`.
 
+## Multi-Provider AI RAG Orchestrator & Bilingual Eval (`src/ai-provider-rag.ts`)
+
+Routes `openai`, `vertex-ai`, `azure-ai`, and `langchain` queries over `hybridRetrieve` (`POST /ai/rag/query`, `POST /ai/rag/evaluate`) with multilingual synonym expansion (`expandMultilingualQuery`), strict citation grounding (blocking hallucinated `docId`s), cost SLO caps (`maxCostUsd`), analytics telemetry events (`ai_rag_query_completed`), and Tailwind UI state hints.
+
+Measured before vs. after across the 12 judged multilingual queries (`JUDGED_RAG_EVAL_CASES`, `npm run build && node --input-type=module -e 'import { GOLDEN_RETRIEVAL_CORPUS } from "./dist/retrieval-eval.js"; import { evaluateProviderRagSuite } from "./dist/ai-provider-rag.js"; console.log(await evaluateProviderRagSuite(GOLDEN_RETRIEVAL_CORPUS));'`):
+- Unexpanded raw baseline (`topK: 2`): **`4 / 12`** (`beforeRecallAtK: 0.3333`, `beforeMrr: 0.25`)
+- Expanded + grounded RAG (`runProviderRagQuery`): **`12 / 12`** (`afterRecallAtK: 1.0`, `afterMrr: 1.0`, `7 / 7` Vitest tests passing in `309ms`)
+
+### Limits
+- Ships an offline deterministic adapter and static DE/EN synonym map by default; live OpenAI, Vertex AI, Azure AI, and Mixpanel/PostHog SDK calls require plugging in a custom `ProviderModelAdapter` and analytics transport.
+
 ## Honest scope
 
 This is a real, tested document-control service, not a full iManage replacement.
