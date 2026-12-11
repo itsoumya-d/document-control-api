@@ -262,3 +262,14 @@ Measured across the fixed 12-case eval (`npm run build && node --input-type=modu
 
 ### Limits
 - Evaluates supplied trace payloads and optional async `traceFetcher` callbacks in memory; live PagerDuty/Opsgenie webhook dispatch and persistent incident state remain caller-driven.
+
+## Multimodal Dataset Ingestion & Gigabyte Image Tiling (`src/dataset-ingest.ts`)
+
+`buildMultimodalDatasetManifest`, `computeImagePyramidPlan`, and Fastify routes (`POST /datasets/ingest`, `POST /datasets/evaluate`) validate disparate operational sources (`microscopy_image`, `process_telemetry`, `cad_mesh`, `inspection_report`), compute deep-zoom tile pyramids up to gigapixel dimensions in `O(log maxDim)` arithmetic, assign deterministic `train/val/test` splits, and emit an order-invariant SHA-256 snapshot digest.
+
+Measured before vs. after across the 10-case multimodal eval (`npm run build && node --input-type=module -e 'import { evaluateDatasetIngestSuite } from "./dist/dataset-ingest.js"; console.log(await evaluateDatasetIngestSuite())'`):
+- Unvalidated single-pass ingest baseline (no tile pyramids or normalized splits): **`0 / 10`** (`baselineReady: 0`)
+- Validated multimodal ingest (`buildMultimodalDatasetManifest`): **`10 / 10`** (`afterReady: 10`, `meanLevelsPerImage: 8.1`, `6/6` Vitest specs passing in `tests/dataset-ingest.test.ts`).
+
+### Limits
+- Resolves source checksums/sizes via injected `SourceMetadataResolver` callbacks and metadata descriptors rather than streaming raw multi-gigabyte binary tiles from object storage in-process.

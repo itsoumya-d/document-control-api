@@ -10,6 +10,7 @@ import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.j
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
 import { evaluatePromptRetrieval, hybridRetrieve } from "./retrieval-eval.js";
 import { ProviderAdapterError, evaluateProviderRagSuite, runProviderRagQuery, type AiProvider } from "./ai-provider-rag.js";
+import { buildMultimodalDatasetManifest, DatasetIngestError, evaluateDatasetIngestSuite, type DatasetIngestRequest } from "./dataset-ingest.js";
 import { verifyDocument, runVerifyRepairLoop, type DocumentControlOutput } from "./verify-repair.js";
 import {
   LoopConfigError,
@@ -61,7 +62,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   const handle = (error: unknown) => {
     if (error instanceof NotFoundError) return { status: 404, body: { error: error.message } };
-    if (error instanceof ProviderAdapterError) return { status: 502, body: { error: error.message } };
+    if (error instanceof ProviderAdapterError || error instanceof DatasetIngestError) return { status: 502, body: { error: error.message } };
     if (error instanceof ValidationError || error instanceof LoopValidationError || error instanceof LoopConfigError) {
       return { status: 422, body: { error: error.message } };
     }
@@ -477,6 +478,16 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
       const r = handle(error);
       return reply.code(r.status).send(r.body);
     }
+  });
+
+  app.post("/datasets/ingest", async (request, reply) => {
+    try { return reply.code(200).send(await buildMultimodalDatasetManifest(request.body as DatasetIngestRequest)); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/datasets/evaluate", async (_request, reply) => {
+    try { return reply.code(200).send(await evaluateDatasetIngestSuite()); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
   });
 
   return app;
