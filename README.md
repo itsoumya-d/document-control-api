@@ -273,3 +273,9 @@ Measured before vs. after across the 10-case multimodal eval (`npm run build && 
 
 ### Limits
 - Resolves source checksums/sizes via injected `SourceMetadataResolver` callbacks and metadata descriptors rather than streaming raw multi-gigabyte binary tiles from object storage in-process.
+
+## Integration with CertiFlow AI (`integrations/certiflow-ai/`)
+
+`document-control-api` exports approved, citation-backed document evidence packets and calls `certiflow-ai`'s public `packs/<country>/rules.json` rule packs and `POST /api/verify` API to verify statutory controls without duplicating compliance logic.
+Run the fixture end-to-end integration and 12-case eval (`before: 6/12 = 0.5000` -> `after: 12/12 = 1.0000`) with `npx tsx integrations/certiflow-ai/example.ts`.
+Limits: the bundled example stubs HTTP `POST /api/verify` against fixture packs in `integrations/certiflow-ai/fixtures/packs`; point `baseUrl` and `packsDir` to a live `certiflow-ai` checkout for remote runs.

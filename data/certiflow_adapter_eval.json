@@ -1,0 +1,14 @@
+[
+  { "caseId": "CF-01", "documentId": "DOC-101", "country": "in", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "CERT-In 180d Logs", "approved": true, "citationsCount": 2, "upstreamStatus": "pass", "expectedVerified": true },
+  { "caseId": "CF-02", "documentId": "DOC-102", "country": "in", "controlId": "IN-DPDP-SEC8-PII", "controlName": "DPDP Sec 8 Safeguards", "approved": true, "citationsCount": 1, "upstreamStatus": "pass", "expectedVerified": true },
+  { "caseId": "CF-03", "documentId": "DOC-103", "country": "in", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "Audit Retention", "approved": true, "citationsCount": 5, "upstreamStatus": "pass", "expectedVerified": true },
+  { "caseId": "CF-04", "documentId": "DOC-104", "country": "in", "controlId": "IN-DPDP-SEC8-PII", "controlName": "TLS 1.3 Encryption", "approved": true, "citationsCount": 3, "upstreamStatus": "pass", "expectedVerified": true },
+  { "caseId": "CF-05", "documentId": "DOC-105", "country": "in", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "Approved Log Policy", "approved": false, "citationsCount": 2, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-06", "documentId": "DOC-106", "country": "in", "controlId": "IN-DPDP-SEC8-PII", "controlName": "Draft PII Doc", "approved": false, "citationsCount": 1, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-07", "documentId": "DOC-107", "country": "in", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "Uncited Extraction", "approved": true, "citationsCount": 0, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-08", "documentId": "DOC-108", "country": "in", "controlId": "IN-DPDP-SEC8-PII", "controlName": "Zero Citation PII", "approved": true, "citationsCount": 0, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-09", "documentId": "DOC-109", "country": "in", "controlId": "UNKNOWN-CTRL-99", "controlName": "Unknown Rule", "approved": true, "citationsCount": 2, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-10", "documentId": "DOC-110", "country": "xx", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "Unsupported Region", "approved": true, "citationsCount": 2, "upstreamStatus": "pass", "expectedVerified": false },
+  { "caseId": "CF-11", "documentId": "DOC-111", "country": "in", "controlId": "IN-CERTIN-DIR2022-LOGS", "controlName": "Upstream Fail", "approved": true, "citationsCount": 2, "upstreamStatus": "fail", "expectedVerified": false },
+  { "caseId": "CF-12", "documentId": "DOC-112", "country": "in", "controlId": "IN-DPDP-SEC8-PII", "controlName": "Upstream Fail 2", "approved": true, "citationsCount": 1, "upstreamStatus": "fail", "expectedVerified": false }
+]
