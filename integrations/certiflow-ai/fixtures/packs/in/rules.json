@@ -1,0 +1,31 @@
+[
+  {
+    "id": "IN-DPDP-SEC8-PII",
+    "name": "DPDP Act 2023 Section 8 - Technical & Organizational Security Safeguards",
+    "jurisdiction": "IN",
+    "standard": "Digital Personal Data Protection Act 2023, Section 8(5)",
+    "what_it_decides": "Mandates reasonable security safeguards including encryption at rest and in transit.",
+    "values": {
+      "requires_encryption_at_rest": true,
+      "requires_encryption_in_transit": true,
+      "minimum_aes_bits": 256,
+      "minimum_tls_version": "1.3"
+    },
+    "source_url": "https://www.meity.gov.in/writereaddata/files/Digital_Personal_Data_Protection_Act_2023.pdf",
+    "checked_on": "2026-11-27"
+  },
+  {
+    "id": "IN-CERTIN-DIR2022-LOGS",
+    "name": "CERT-In Directions 2022 - Mandatory 180-Day System and Audit Log Retention",
+    "jurisdiction": "IN",
+    "standard": "CERT-In Cyber Security Directions (No. 20(3)/2022-CERT-In) Section 2(v)",
+    "what_it_decides": "Mandates maintaining system and security audit logs in India for a rolling 180-day period.",
+    "values": {
+      "min_retention_days": 180,
+      "requires_secure_storage": true,
+      "jurisdiction_storage": "IN"
+    },
+    "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+    "checked_on": "2026-11-27"
+  }
+]
