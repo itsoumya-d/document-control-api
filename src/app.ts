@@ -29,6 +29,12 @@ import {
   triageIncidentWithConnectors,
   type IncidentTraceInput,
 } from "./oncall-triage.js";
+import {
+  PolicyProbeError,
+  evaluateAgentGuardrailSuite,
+  evaluateAssistantRun,
+  type AssistantRunInput,
+} from "./agent-guardrails.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -487,6 +493,22 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   app.post("/datasets/evaluate", async (_request, reply) => {
     try { return reply.code(200).send(await evaluateDatasetIngestSuite()); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/agents/guardrails/run", async (request, reply) => {
+    try {
+      const body = z.record(z.unknown()).parse(request.body ?? {});
+      return reply.code(200).send(await evaluateAssistantRun(body as unknown as AssistantRunInput));
+    } catch (error) {
+      if (error instanceof PolicyProbeError) return reply.code(502).send({ error: error.message });
+      const r = handle(error);
+      return reply.code(r.status).send(r.body);
+    }
+  });
+
+  app.post("/agents/guardrails/evaluate", async (_request, reply) => {
+    try { return reply.code(200).send(await evaluateAgentGuardrailSuite()); }
     catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
   });
 
