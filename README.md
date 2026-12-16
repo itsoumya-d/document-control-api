@@ -279,3 +279,14 @@ Measured before vs. after across the 10-case multimodal eval (`npm run build && 
 `document-control-api` exports approved, citation-backed document evidence packets and calls `certiflow-ai`'s public `packs/<country>/rules.json` rule packs and `POST /api/verify` API to verify statutory controls without duplicating compliance logic.
 Run the fixture end-to-end integration and 12-case eval (`before: 6/12 = 0.5000` -> `after: 12/12 = 1.0000`) with `npx tsx integrations/certiflow-ai/example.ts`.
 Limits: the bundled example stubs HTTP `POST /api/verify` against fixture packs in `integrations/certiflow-ai/fixtures/packs`; point `baseUrl` and `packsDir` to a live `certiflow-ai` checkout for remote runs.
+
+## Platform AI Assistant Guardrails & Shared Eval (`src/agent-guardrails.ts`)
+
+`evaluateAssistantRun`, `evaluateAgentGuardrailSuite`, and Fastify routes (`POST /agents/guardrails/run`, `POST /agents/guardrails/evaluate`) enforce role-based tool allowlists, prompt-injection and credential redaction (`[REDACTED]`), integer-cent budget limits (`maxCostCents`), human-in-the-loop gates for high-impact writes / `RESTRICTED` data, and deterministic SHA-256 `auditDigest` receipts.
+
+Measured before vs. after across the 12-case suite (`npm run build && node --input-type=module -e 'import { evaluateAgentGuardrailSuite } from "./dist/agent-guardrails.js"; console.log(await evaluateAgentGuardrailSuite())'`):
+- Role-only baseline: **`4 / 12` (`0.3333`)**
+- Guarded `evaluateAssistantRun`: **`12 / 12` (`1.0000`, `6/6` Vitest specs in `tests/agent-guardrails.test.ts`)**
+
+### Limits
+- Evaluates supplied assistant actions and optional async `PolicyProbe` callbacks in process memory; live identity-provider webhooks and persistent audit log streaming run upstream.
