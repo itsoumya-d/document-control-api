@@ -35,6 +35,12 @@ import {
   evaluateAssistantRun,
   type AssistantRunInput,
 } from "./agent-guardrails.js";
+import {
+  TelemetrySourceError,
+  TelemetryWatchdogService,
+  evaluateTelemetryWatchdogSuite,
+  type TelemetryFrameInput,
+} from "./telemetry-watchdog.js";
 
 const workspaceSchema = z.object({ code: z.string().min(1), name: z.string().min(1), client: z.string().min(1), retention_years: z.number().int().positive().default(7) });
 const documentSchema = z.object({ workspace_id: z.number().int().positive(), document_number: z.string().min(1), title: z.string().min(1), filename: z.string().min(1), content: z.string().min(1), actor: z.string().min(1) });
@@ -60,6 +66,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
   const content = new ContentService(db);
   const diligence = new DiligenceService(db);
   const workflowEngine = new WorkflowConnectorEngine();
+  const telemetryWatchdog = new TelemetryWatchdogService(db);
 
   app.addHook("preHandler", async (request, reply) => {
     if (request.url === "/health" || request.url === "/studio") return;
@@ -68,7 +75,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   const handle = (error: unknown) => {
     if (error instanceof NotFoundError) return { status: 404, body: { error: error.message } };
-    if (error instanceof ProviderAdapterError || error instanceof DatasetIngestError) return { status: 502, body: { error: error.message } };
+    if (error instanceof ProviderAdapterError || error instanceof DatasetIngestError || error instanceof TelemetrySourceError) return { status: 502, body: { error: error.message } };
     if (error instanceof ValidationError || error instanceof LoopValidationError || error instanceof LoopConfigError) {
       return { status: 422, body: { error: error.message } };
     }
@@ -509,6 +516,25 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   app.post("/agents/guardrails/evaluate", async (_request, reply) => {
     try { return reply.code(200).send(await evaluateAgentGuardrailSuite()); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/telemetry/ingest", async (request, reply) => {
+    try {
+      const body = z.object({ workspace_id: z.number().int().positive(), frame: z.record(z.unknown()) }).parse(request.body ?? {});
+      return reply.code(201).send(await telemetryWatchdog.ingestAndPersist(body.workspace_id, body.frame as unknown as TelemetryFrameInput));
+    } catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.get("/telemetry/workspaces/:id/alerts", async (request, reply) => {
+    try {
+      const id = z.coerce.number().int().positive().parse((request.params as { id: string }).id);
+      return reply.code(200).send({ alerts: await telemetryWatchdog.listAlerts(id) });
+    } catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/telemetry/evaluate", async (_request, reply) => {
+    try { return reply.code(200).send(evaluateTelemetryWatchdogSuite()); }
     catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
   });
 
