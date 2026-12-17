@@ -290,3 +290,14 @@ Measured before vs. after across the 12-case suite (`npm run build && node --inp
 
 ### Limits
 - Evaluates supplied assistant actions and optional async `PolicyProbe` callbacks in process memory; live identity-provider webhooks and persistent audit log streaming run upstream.
+
+## Equipment Telemetry Watchdog & Bounded PostgreSQL Alert Queue (`src/telemetry-watchdog.ts`)
+
+`evaluateTelemetryFrame`, `TelemetryWatchdogService`, and Fastify routes (`POST /telemetry/ingest`, `GET /telemetry/workspaces/:id/alerts`, `POST /telemetry/evaluate`) verify facility sensor frames for missed heartbeats (`DEVICE_SILENT`), stale or future-skewed timestamps (`LATE_READING`), and non-finite, out-of-bounds, or SHA-256-mismatched payloads (`GARBAGE_PAYLOAD`), persisting actionable remediation alerts (`why`, `next_action`) into PostgreSQL `telemetry_alerts` up to an explicit `maxQueueDepth` cap (`100` by default).
+
+Measured across the 12-case failure suite (`npm run build && node --input-type=module -e 'import { evaluateTelemetryWatchdogSuite } from "./dist/telemetry-watchdog.js"; console.log(JSON.stringify(evaluateTelemetryWatchdogSuite()))'`):
+- Threshold-only baseline: **`0 / 9`** failure cases handled (`3 / 12` total)
+- Watchdog evaluator (`evaluateTelemetryFrame`): **`9 / 9`** silent, late, and garbage failure cases handled (`12 / 12` total; `6 / 6` Vitest specs passing in `tests/telemetry-watchdog.test.ts`)
+
+### Limits
+- Evaluates caller-supplied or fetched telemetry frames against explicit static bounds and a workspace alert cap rather than streaming live MQTT/Modbus brokers directly.
