@@ -1,0 +1,17 @@
+{
+  "validSession": {
+    "actorId": "usr-sg-101",
+    "platform": "linkedin",
+    "code": "auth-code-901",
+    "state": "nonce-abc-123",
+    "expectedState": "nonce-abc-123",
+    "expiresAtEpochSec": 1798000000
+  },
+  "validBrief": {
+    "documentId": "doc-seab-01",
+    "ownerId": "usr-sg-101",
+    "approved": true,
+    "contentHashSha256": "a3b2c1d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+    "summary": "Approved specification release note v2"
+  }
+}
