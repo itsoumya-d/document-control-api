@@ -301,3 +301,9 @@ Measured across the 12-case failure suite (`npm run build && node --input-type=m
 
 ### Limits
 - Evaluates caller-supplied or fetched telemetry frames against explicit static bounds and a workspace alert cap rather than streaming live MQTT/Modbus brokers directly.
+
+## Integration with Flux Social (`integrations/flux-social/`)
+
+Together, `document-control-api` and `flux-social` verify OAuth actor sessions against `/api/oauth/{platform}/callback` and enforce deny-by-default document approval, SHA-256 hash, owner-match, and token-redacted dispatch checks before publishing summaries (`before: 4/12 = 0.3333` -> `after: 12/12 = 1.0000`, `6/6` Vitest tests in `tests/flux-social-adapter.test.ts`).
+Run end-to-end with fixtures: `npx tsx integrations/flux-social/example.ts`.
+Limits: the bundled demo and Vitest suite stub HTTP endpoints locally (`integrations/flux-social/fixtures/dispatch-cases.json`) instead of hitting live OAuth or Supabase providers.
