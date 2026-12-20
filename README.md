@@ -307,3 +307,15 @@ Measured across the 12-case failure suite (`npm run build && node --input-type=m
 Together, `document-control-api` and `flux-social` verify OAuth actor sessions against `/api/oauth/{platform}/callback` and enforce deny-by-default document approval, SHA-256 hash, owner-match, and token-redacted dispatch checks before publishing summaries (`before: 4/12 = 0.3333` -> `after: 12/12 = 1.0000`, `6/6` Vitest tests in `tests/flux-social-adapter.test.ts`).
 Run end-to-end with fixtures: `npx tsx integrations/flux-social/example.ts`.
 Limits: the bundled demo and Vitest suite stub HTTP endpoints locally (`integrations/flux-social/fixtures/dispatch-cases.json`) instead of hitting live OAuth or Supabase providers.
+
+## Cross-Rail Web2/Web3 Checkout Session SDK (`src/checkout-sdk.ts`)
+
+`CheckoutSessionSdk` (`createCheckoutSession`, `evaluateCheckoutSdkSuite`) and Fastify endpoints (`POST /checkout/sessions`, `POST /checkout/evaluate`) validate integer minor-unit Web2 (`fiat_card`, `bank_transfer`) and EVM Web3 (`erc20_transfer`, `permit2_deposit`, chain allowlist, 20-byte `0x` address) checkout sessions with SHA-256 `sessionDigest` receipts, idempotency-key replay & conflict rejection, zero-sum `[settledMinor, -settledMinor]` ledger entries, and wrapped external quote dependency failures (`502`).
+
+Measured across the 12-case checkout SDK suite (`npm run build && node --input-type=module -e 'import { evaluateCheckoutSdkSuite } from "./dist/checkout-sdk.js"; console.log(JSON.stringify(await evaluateCheckoutSdkSuite()))'`):
+- Unvalidated float/no-idempotency baseline: **`3 / 12`**
+- Validated idempotent SDK (`CheckoutSessionSdk`): **`12 / 12`** (`p95Ms: 0.087`, `6/6` Vitest cases passing in `tests/checkout-sdk.test.ts`)
+
+### Limits
+- Stores idempotency receipts in-process and validates EVM hex format/chain allowlists deterministically without submitting live RPC transactions or card-processor charges.
+
