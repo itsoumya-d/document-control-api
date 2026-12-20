@@ -7,6 +7,7 @@ import { DiligenceService } from "./diligence.js";
 import { studioPage } from "./studio.js";
 import { classifyDocumentContent, calculateRetentionSchedule, evaluateBatchCompliance } from "./compliance.js";
 import { auditResponseAction, evaluateSecurityPolicy } from "./security-policy.js";
+import { CheckoutRailError, CheckoutSessionSdk, evaluateCheckoutSdkSuite, type CheckoutSessionInput } from "./checkout-sdk.js";
 import { WorkflowConnectorEngine, evaluateWorkflowRollout } from "./workflow-connector.js";
 import { evaluatePromptRetrieval, hybridRetrieve } from "./retrieval-eval.js";
 import { ProviderAdapterError, evaluateProviderRagSuite, runProviderRagQuery, type AiProvider } from "./ai-provider-rag.js";
@@ -67,6 +68,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
   const diligence = new DiligenceService(db);
   const workflowEngine = new WorkflowConnectorEngine();
   const telemetryWatchdog = new TelemetryWatchdogService(db);
+  const checkoutSdk = new CheckoutSessionSdk();
 
   app.addHook("preHandler", async (request, reply) => {
     if (request.url === "/health" || request.url === "/studio") return;
@@ -75,7 +77,7 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   const handle = (error: unknown) => {
     if (error instanceof NotFoundError) return { status: 404, body: { error: error.message } };
-    if (error instanceof ProviderAdapterError || error instanceof DatasetIngestError || error instanceof TelemetrySourceError) return { status: 502, body: { error: error.message } };
+    if (error instanceof ProviderAdapterError || error instanceof DatasetIngestError || error instanceof TelemetrySourceError || error instanceof CheckoutRailError) return { status: 502, body: { error: error.message } };
     if (error instanceof ValidationError || error instanceof LoopValidationError || error instanceof LoopConfigError) {
       return { status: 422, body: { error: error.message } };
     }
@@ -535,6 +537,16 @@ export function buildApp(db: Database, apiKey: string): FastifyInstance {
 
   app.post("/telemetry/evaluate", async (_request, reply) => {
     try { return reply.code(200).send(evaluateTelemetryWatchdogSuite()); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/checkout/sessions", async (request, reply) => {
+    try { return reply.code(201).send(await checkoutSdk.createSession(request.body as CheckoutSessionInput)); }
+    catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
+  });
+
+  app.post("/checkout/evaluate", async (_request, reply) => {
+    try { return reply.code(200).send(await evaluateCheckoutSdkSuite()); }
     catch (error) { const r = handle(error); return reply.code(r.status).send(r.body); }
   });
 
