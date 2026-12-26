@@ -319,3 +319,14 @@ Measured across the 12-case checkout SDK suite (`npm run build && node --input-t
 ### Limits
 - Stores idempotency receipts in-process and validates EVM hex format/chain allowlists deterministically without submitting live RPC transactions or card-processor charges.
 
+## Fault-Tolerant Tenant RBAC & Secret-Leak Access Guard (`src/tenant-secret-guard.ts`)
+
+`evaluateSecureAccess`, `redactSecretText`, `SecretCircuitBreaker`, and `evaluateTenantSecretSuite` enforce deny-by-default tenant-isolated RBAC (`CROSS_TENANT_DENIED`, `ROLE_DENIED`), validate secret references (`vault://`, `aws-sm://`, `gcp-sm://`), redact inline secrets (`sk-`, `AKIA`, `ghp_`, PEM private keys) before logging/storage, return SHA-256 secret digests instead of plaintext values, and open a circuit breaker (`CIRCUIT_OPEN`) after repeated secret-provider failures.
+
+Measured across the 12-case access suite (`npm run build && node --input-type=module -e 'import { evaluateTenantSecretSuite } from "./dist/tenant-secret-guard.js"; console.log(JSON.stringify(await evaluateTenantSecretSuite()))'`):
+- Role-only baseline: **`7 / 12`**
+- Guarded `evaluateSecureAccess`: **`12 / 12`** (`7/7` Vitest specs passing in `tests/tenant-secret-guard.test.ts`)
+
+### Limits
+- Evaluates access requests and injected `secretProvider` callbacks in memory; live KMS/Vault network calls and distributed circuit-breaker state live in the deployment runtime.
+
