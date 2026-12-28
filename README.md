@@ -330,3 +330,12 @@ Measured across the 12-case access suite (`npm run build && node --input-type=mo
 ### Limits
 - Evaluates access requests and injected `secretProvider` callbacks in memory; live KMS/Vault network calls and distributed circuit-breaker state live in the deployment runtime.
 
+## Native core (Rust)
+
+`rust/evaluate_security_policy` is the Rust version of `evaluateSecurityPolicy` in `src/security-policy.ts`. It validates and scores an endpoint security policy configuration deterministically and computes its canonical SHA-256 digest.
+
+Why native: It runs without a Node runtime, uses zero external dependencies and `#![forbid(unsafe_code)]`, and reports structural errors via a typed `Result`.
+
+Run its tests: `cd rust && cargo test --all`
+
+Parity: the Rust code and the original give the same answer on all 12 cases of `fixtures/evaluate_security_policy.json`, which `scripts/native_fixtures.mjs` writes by running the original.
