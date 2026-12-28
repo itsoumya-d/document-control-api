@@ -308,6 +308,12 @@ Together, `document-control-api` and `flux-social` verify OAuth actor sessions a
 Run end-to-end with fixtures: `npx tsx integrations/flux-social/example.ts`.
 Limits: the bundled demo and Vitest suite stub HTTP endpoints locally (`integrations/flux-social/fixtures/dispatch-cases.json`) instead of hitting live OAuth or Supabase providers.
 
+## Integration with surface-karya (`integrations/surface-karya/`)
+
+Together, `document-control-api` and [`surface-karya`](https://github.com/itsoumya-d/surface-karya) block unapproved or uncited documents locally and verify approved UI card payloads through `python3 -m surface_karya.cli verify|repair` before emitting a SHA-256 sealed receipt (`naive: 4/10 -> adapter: 10/10`, `7/7` Vitest tests in `tests/surface-karya-adapter.test.ts`).
+Run end-to-end with fixtures: `npx tsx integrations/surface-karya/example.ts` (set `SURFACE_KARYA_DIR` to invoke a live local checkout).
+Limits: offline CI stubs the CLI runner matching `surface_karya.cli`'s JSON exit contract without copying `surface-karya` code.
+
 ## Cross-Rail Web2/Web3 Checkout Session SDK (`src/checkout-sdk.ts`)
 
 `CheckoutSessionSdk` (`createCheckoutSession`, `evaluateCheckoutSdkSuite`) and Fastify endpoints (`POST /checkout/sessions`, `POST /checkout/evaluate`) validate integer minor-unit Web2 (`fiat_card`, `bank_transfer`) and EVM Web3 (`erc20_transfer`, `permit2_deposit`, chain allowlist, 20-byte `0x` address) checkout sessions with SHA-256 `sessionDigest` receipts, idempotency-key replay & conflict rejection, zero-sum `[settledMinor, -settledMinor]` ledger entries, and wrapped external quote dependency failures (`502`).

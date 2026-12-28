@@ -1,0 +1,13 @@
+{
+  "documentId": "DOC-2026-SK-01",
+  "title": "Approved Policy Summary",
+  "approved": true,
+  "citationsCount": 2,
+  "contentHashSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "componentType": "card",
+  "confidenceScore": 0.94,
+  "props": {
+    "section": "governance",
+    "version": 3
+  }
+}
