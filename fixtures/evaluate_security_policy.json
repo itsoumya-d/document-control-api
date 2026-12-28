@@ -1,0 +1,340 @@
+{
+  "unit": "evaluate_security_policy",
+  "source": "src/security-policy.ts:evaluateSecurityPolicy",
+  "cases": [
+    {
+      "name": "normal_enforce_single_rule",
+      "args": [
+        {
+          "policyId": "prod-baseline",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 240,
+          "retentionDays": 90,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/usr/bin/*",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "prod-baseline",
+        "valid": true,
+        "securityScore": 100,
+        "findings": [],
+        "digestSha256": "df14d0e038b7ff0085f26777c981265d0448649a12c76e5aab1b7d60009d803e"
+      }
+    },
+    {
+      "name": "normal_audit_only_mode",
+      "args": [
+        {
+          "policyId": "staging-audit",
+          "enforcementMode": "AUDIT_ONLY",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 30,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/etc/ssh",
+              "action": "ALERT"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "staging-audit",
+        "valid": true,
+        "securityScore": 80,
+        "findings": [
+          "policy is in AUDIT_ONLY mode and will not block active threats"
+        ],
+        "digestSha256": "8e1f8bc2e2d635001454eca43dab7eddfdfa5c72d936ab1d0cb144212845479a"
+      }
+    },
+    {
+      "name": "normal_disabled_rule_and_sorted_rules",
+      "args": [
+        {
+          "policyId": "corp-policy",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 120,
+          "retentionDays": 365,
+          "rules": [
+            {
+              "ruleId": "r2",
+              "enabled": true,
+              "target": "/opt/app",
+              "action": "BLOCK"
+            },
+            {
+              "ruleId": "r1",
+              "enabled": false,
+              "target": "/tmp/cache",
+              "action": "ALERT"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "corp-policy",
+        "valid": true,
+        "securityScore": 90,
+        "findings": [
+          "rule r1 is disabled"
+        ],
+        "digestSha256": "b5e04965ccd2a95ee7384eb92f7cccce7e38a06f39dc97de7b54ddfbd242e7f9"
+      }
+    },
+    {
+      "name": "normal_wildcard_with_exception_reason",
+      "args": [
+        {
+          "policyId": "legacy-allow",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 1,
+          "retentionDays": 1,
+          "rules": [
+            {
+              "ruleId": "w1",
+              "enabled": true,
+              "target": "*",
+              "action": "ALERT",
+              "exceptionReason": "Approved temporary migration window"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "legacy-allow",
+        "valid": true,
+        "securityScore": 100,
+        "findings": [],
+        "digestSha256": "03115a68670bb29fd7bb3567769f1219031740c5fa268d9e888b40898c1834fe"
+      }
+    },
+    {
+      "name": "normal_multiple_penalties_combined",
+      "args": [
+        {
+          "policyId": "weak-policy",
+          "enforcementMode": "AUDIT_ONLY",
+          "maxIsolationMinutes": 180,
+          "retentionDays": 14,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": false,
+              "target": "/var/log",
+              "action": "ALERT"
+            },
+            {
+              "ruleId": "r2",
+              "enabled": true,
+              "target": "*",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "weak-policy",
+        "valid": false,
+        "securityScore": 45,
+        "findings": [
+          "policy is in AUDIT_ONLY mode and will not block active threats",
+          "rule r1 is disabled",
+          "wildcard target on rule r2 requires exceptionReason"
+        ],
+        "digestSha256": "c167aae0478f31993306a70f61d4a8edc9c6c581888a94193685f52769fb0a3e"
+      }
+    },
+    {
+      "name": "normal_trimmed_fields_and_max_isolation",
+      "args": [
+        {
+          "policyId": "  edge-max  ",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 10080,
+          "retentionDays": 730,
+          "rules": [
+            {
+              "ruleId": "  r1  ",
+              "enabled": true,
+              "target": "  /srv/data  ",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "edge-max",
+        "valid": true,
+        "securityScore": 100,
+        "findings": [],
+        "digestSha256": "761522c8e1700813c4a11d9d3db08b239a0acad6549698cfb17b92e3de7d11c2"
+      }
+    },
+    {
+      "name": "empty_policy_id",
+      "args": [
+        {
+          "policyId": "   ",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 30,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/bin",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "error": "Error"
+    },
+    {
+      "name": "empty_rules_array",
+      "args": [
+        {
+          "policyId": "no-rules",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 30,
+          "rules": []
+        }
+      ],
+      "error": "Error"
+    },
+    {
+      "name": "invalid_isolation_above_limit",
+      "args": [
+        {
+          "policyId": "bad-window",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 10081,
+          "retentionDays": 30,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/bin",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "error": "Error"
+    },
+    {
+      "name": "zero_retention_days",
+      "args": [
+        {
+          "policyId": "zero-ret",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 0,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/bin",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "error": "Error"
+    },
+    {
+      "name": "duplicate_rule_id_penalized",
+      "args": [
+        {
+          "policyId": "dup-rules",
+          "enforcementMode": "ENFORCE",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 30,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/a",
+              "action": "BLOCK"
+            },
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "/b",
+              "action": "ALERT"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "dup-rules",
+        "valid": false,
+        "securityScore": 85,
+        "findings": [
+          "duplicate ruleId: r1"
+        ],
+        "digestSha256": "8037532a6184069c7f0b5ec6061e9d9199531c6b802938204a41f950b6d3592f"
+      }
+    },
+    {
+      "name": "negative_score_clamped_to_zero",
+      "args": [
+        {
+          "policyId": "floor-zero",
+          "enforcementMode": "AUDIT_ONLY",
+          "maxIsolationMinutes": 60,
+          "retentionDays": 30,
+          "rules": [
+            {
+              "ruleId": "r1",
+              "enabled": true,
+              "target": "*",
+              "action": "BLOCK"
+            },
+            {
+              "ruleId": "r2",
+              "enabled": true,
+              "target": "*",
+              "action": "BLOCK"
+            },
+            {
+              "ruleId": "r3",
+              "enabled": true,
+              "target": "*",
+              "action": "BLOCK"
+            },
+            {
+              "ruleId": "r4",
+              "enabled": true,
+              "target": "*",
+              "action": "BLOCK"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "policyId": "floor-zero",
+        "valid": false,
+        "securityScore": 0,
+        "findings": [
+          "policy is in AUDIT_ONLY mode and will not block active threats",
+          "wildcard target on rule r1 requires exceptionReason",
+          "wildcard target on rule r2 requires exceptionReason",
+          "wildcard target on rule r3 requires exceptionReason",
+          "wildcard target on rule r4 requires exceptionReason"
+        ],
+        "digestSha256": "0e0d674b5391be89630c5f233b44540c404ded5affc743014b1b8d43062170f1"
+      }
+    }
+  ]
+}
