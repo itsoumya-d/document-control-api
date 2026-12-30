@@ -336,6 +336,17 @@ Measured across the 12-case access suite (`npm run build && node --input-type=mo
 ### Limits
 - Evaluates access requests and injected `secretProvider` callbacks in memory; live KMS/Vault network calls and distributed circuit-breaker state live in the deployment runtime.
 
+## Auditable AI Extraction & Human-Review Gate (`src/auditable-extraction-review.ts`)
+
+`reviewExtractedDocument`, `appendCorrectionRecord`, `verifyCorrectionChain`, and `evaluateExtractionAuditSuite` gate AI-extracted financial and document records using integer minor-unit cents (`subtotalCents + taxCents === totalCents`), verbatim source excerpt verification, per-client tenant isolation (`CROSS_TENANT_DENIED` with zero excerpt leakage), cost/confidence thresholds, mandatory human review for regulated submissions (`tax`, `payroll`, `external_filing`), extractor-failure fallback to manual review, and a SHA-256 hash-chained correction log.
+
+Measured on the 10-case deterministic suite (`npm run build && node --input-type=module -e 'import { evaluateExtractionAuditSuite } from "./dist/auditable-extraction-review.js"; console.log(JSON.stringify(await evaluateExtractionAuditSuite()))'`):
+- Always-auto-approve baseline: **`1 / 10`**
+- Guarded `reviewExtractedDocument`: **`10 / 10`** (`8 / 8` Vitest specs passing in `tests/auditable-extraction-review.test.ts`)
+
+### Limits
+- Runs in memory over caller-supplied document text, extraction proposals, and injected async `extractor` callbacks; persistent PostgreSQL storage for correction chains and external workflow migration connectors are left to the hosting service.
+
 ## Native core (Rust)
 
 `rust/evaluate_security_policy` is the Rust version of `evaluateSecurityPolicy` in `src/security-policy.ts`. It validates and scores an endpoint security policy configuration deterministically and computes its canonical SHA-256 digest.
