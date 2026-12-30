@@ -1,8 +1,22 @@
 # Document Control API
 
-Production-oriented document-control backend for professional-services and
-government teams: workspaces, document registers, versions, check-in/out,
-retention dates, search and audit.
+Production-oriented document-control backend (`TypeScript`, `Fastify`, `PostgreSQL`, plus `Rust` security-policy parity core) for professional-services and government teams: workspaces, document registers, immutable SHA-256 versions, check-in/out locking, retention dates, search, audit trails, and an auditable AI extraction review gate.
+
+## Verified Status & Measured Numbers
+
+Measured locally and verified on green `main` CI run [`52719750242`](https://github.com/itsoumya-d/document-control-api/actions/runs/52719750242):
+- **Auditable AI extraction review gate (`dist/auditable-extraction-review.js`):** **`1 / 10`** (always-auto-approve baseline) -> **`10 / 10`** deterministic cases passed (`passed: true`)
+- **Test suites:** **`22 / 22` files, `171` Vitest tests passed** in `6.87s` (`npm test`) + **`6 / 6` Rust tests passed** (`cd rust && cargo test --all`)
+
+## How to Run
+
+```bash
+npm ci
+npm run build
+npm test
+node --input-type=module -e 'import { evaluateExtractionAuditSuite } from "./dist/auditable-extraction-review.js"; console.log(JSON.stringify(await evaluateExtractionAuditSuite()))'
+(cd rust && cargo test --all)
+```
 
 ## Why this exists
 
