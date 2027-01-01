@@ -370,3 +370,14 @@ Why native: It runs without a Node runtime, uses zero external dependencies and 
 Run its tests: `cd rust && cargo test --all`
 
 Parity: the Rust code and the original give the same answer on all 12 cases of `fixtures/evaluate_security_policy.json`, which `scripts/native_fixtures.mjs` writes by running the original.
+
+## Integration Contract Verifier (`src/integration-contract-verifier.ts`)
+
+Validates external connector payloads (`zapier`, `make`, `rest_api`, `webhook`) against a declarative `IntegrationManifest` (up to 25 typed field mappings), checks HMAC-SHA256 webhook signatures with `timingSafeEqual` and replay-window bounds (`maxSkewSeconds`, default `300s`), runs an optional timeout-bounded delivery probe, and emits a key-order-invariant SHA-256 `receiptDigestSha256`.
+
+Measured on the 10-case golden suite (`npm run build && node --input-type=module -e 'import { GOLDEN_INTEGRATION_CASES, evaluateIntegrationContractSuite } from "./dist/integration-contract-verifier.js"; console.log(JSON.stringify(await evaluateIntegrationContractSuite(GOLDEN_INTEGRATION_CASES)));'`):
+- Unvalidated passthrough baseline: **`2 / 10` (`0.2`)**
+- Contract verifier (`verifyIntegrationContract`): **`10 / 10` (`1.0`, `7 / 7` Vitest tests passing in `tests/integration-contract-verifier.test.ts`)**
+
+### Limits
+- Runs in memory over caller-supplied payloads and injected async `IntegrationProbe` callbacks; does not persist webhook receipts or manage OAuth token refresh.
